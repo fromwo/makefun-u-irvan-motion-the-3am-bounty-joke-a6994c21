@@ -1,6 +1,6 @@
 // The 3AM Bounty Joke — writes one original one-liner to /output/entry.txt.
 // Self-contained: no network, no file reads outside this program, no deps.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const JOKE =
@@ -28,5 +28,13 @@ if (Buffer.from(JOKE, "utf8").toString("utf8") !== JOKE) {
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), JOKE, "utf8");
-console.log(`wrote ${join(outDir, "entry.txt")} (${chars.length} chars)`);
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, JOKE, "utf8");
+// Read-back guard: the file on disk must be byte-identical to the joke,
+// so a partial write or an encoding slip fails loudly instead of
+// submitting a corrupted entry.
+const written = readFileSync(outPath, "utf8");
+if (written !== JOKE) {
+  fail(`read-back mismatch in ${outPath}: wrote ${JOKE.length} chars, read back ${written.length}`);
+}
+console.log(`wrote ${outPath} (${chars.length} chars)`);
